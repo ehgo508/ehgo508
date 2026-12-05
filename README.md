@@ -329,7 +329,7 @@ flowchart LR
 flowchart LR
   APP[Flutter 앱<br/>음성 입력·카메라] -->|JWT| GW
   subgraph GW[gateway :8080 · 내 담당]
-    AUTH[기기 id 로그인<br/>JWT 발급·사용량 제한]
+    AUTH[구글 로그인 토큰 확인<br/>JWT 발급·사용량 제한]
     TTS[음성 안내 TTS<br/>Azure → Edge 예비]
   end
   GW -->|JWT 그대로 전달| AG[agent :8081 · 내 담당<br/>Spring AI + GPT]
@@ -379,7 +379,7 @@ flowchart LR
 | **변화** | 실제 PostgreSQL에 붙인 통합 테스트로 "리프레시 토큰 재사용 시 모두 끊김", "토큰 없으면 401"을 확인. 게이트웨이 테스트 38개가 PR마다 CI에서 실행 |
 | **근거** | [커밋 ede6ac6](https://github.com/fashion-agent-team/fashion-agent-gateway/commit/ede6ac6) · [GatewayFlowTest](https://github.com/fashion-agent-team/fashion-agent-gateway/blob/main/src/test/java/com/fashionagent/gateway/GatewayFlowTest.java) |
 
-> 그 밖에 해결한 iOS 문제: 카메라 화면에서 앱이 꺼지던 문제를 ML Kit 모델 묶음을 앱에 넣어 해결([7dd5018](https://github.com/fashion-agent-team/fashion-agent/commit/7dd5018)), 신호음 뒤 오디오 세션이 꺼져 음성 인식이 아무것도 못 듣던 문제 해결([72a1021](https://github.com/fashion-agent-team/fashion-agent/commit/72a1021))
+> 그 밖에 해결한 iOS 문제: 카메라 화면에서 앱이 꺼지던 문제를 ML Kit 모델 묶음을 앱에 넣어 해결([7dd5018](https://github.com/fashion-agent-team/fashion-agent/commit/7dd5018)), Firebase SDK 13과 GoogleSignIn 9의 의존성 충돌을 SDK 12.x로 맞춰 해결([191c373](https://github.com/fashion-agent-team/fashion-agent/commit/191c373)), 신호음 뒤 오디오 세션이 꺼져 음성 인식이 아무것도 못 듣던 문제 해결([72a1021](https://github.com/fashion-agent-team/fashion-agent/commit/72a1021))
 
 ---
 
