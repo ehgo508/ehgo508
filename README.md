@@ -329,10 +329,10 @@ flowchart LR
 flowchart LR
   APP[Flutter 앱<br/>음성 입력·카메라] -->|JWT| GW
   subgraph GW[gateway :8080 · 내 담당]
-    AUTH[Firebase 토큰 확인<br/>JWT 발급·사용량 제한]
+    AUTH[기기 id 로그인<br/>JWT 발급·사용량 제한]
     TTS[음성 안내 TTS<br/>Azure → Edge 예비]
   end
-  GW -->|X-User-Id| AG[agent :8081 · 내 담당<br/>Spring AI + GPT]
+  GW -->|JWT 그대로 전달| AG[agent :8081 · 내 담당<br/>Spring AI + GPT]
   GW --> DB[(PostgreSQL<br/>account 스키마)]
   AG --> R[(Redis<br/>대화 상태 30분)]
   AG -->|MCP| W[날씨]
@@ -375,11 +375,11 @@ flowchart LR
 | | |
 | --- | --- |
 | **문제** | 뒤쪽 agent·MCP 서버는 `X-User-Id` 헤더로 사용자를 구분함. 앱이 이 헤더를 조작하면 남의 옷장·일정을 읽을 수 있고, 30일짜리 리프레시 토큰이 새면 오래 악용됨 |
-| **해결** | ① JWT는 **게이트웨이에서만** 확인하고, 앱이 보낸 `X-User-Id`는 지운 뒤 확인한 사용자 id로 다시 붙임. 뒤쪽 서비스 포트는 밖에 열지 않음 ② 리프레시 토큰은 **한 번 쓰면 새로 발급**(DB에는 SHA-256 해시만). 이미 쓴 토큰이 다시 오면 도난으로 보고 그 사용자의 리프레시 토큰을 **모두 끊음** ③ 사용자당 분당 30회, 사진 요청 10회 사용량 제한(429) |
-| **변화** | 실제 PostgreSQL에 붙인 통합 테스트로 "앱이 넣은 X-User-Id는 JWT의 사용자로 바뀜", "리프레시 토큰 재사용 시 모두 끊김", "토큰 없으면 401"을 확인. 게이트웨이 테스트 38개가 PR마다 CI에서 실행 |
+| **해결** | ① 앱이 보낸 `X-User-Id`는 게이트웨이에서 **지우고**, 확인한 JWT를 그대로 넘겨 agent·일정 서버가 같은 비밀키로 **다시 확인**(2026-11-23 팀 결정). 뒤쪽 서비스 포트는 밖에 열지 않음 ② 리프레시 토큰은 **한 번 쓰면 새로 발급**(DB에는 SHA-256 해시만). 이미 쓴 토큰이 다시 오면 도난으로 보고 그 사용자의 리프레시 토큰을 **모두 끊음** ③ 사용자당 분당 30회, 사진 요청 10회 사용량 제한(429) |
+| **변화** | 실제 PostgreSQL에 붙인 통합 테스트로 "리프레시 토큰 재사용 시 모두 끊김", "토큰 없으면 401"을 확인. 게이트웨이 테스트 38개가 PR마다 CI에서 실행 |
 | **근거** | [커밋 ede6ac6](https://github.com/fashion-agent-team/fashion-agent-gateway/commit/ede6ac6) · [GatewayFlowTest](https://github.com/fashion-agent-team/fashion-agent-gateway/blob/main/src/test/java/com/fashionagent/gateway/GatewayFlowTest.java) |
 
-> 그 밖에 해결한 iOS 문제: 카메라 화면에서 앱이 꺼지던 문제를 ML Kit 모델 묶음을 앱에 넣어 해결([7dd5018](https://github.com/fashion-agent-team/fashion-agent/commit/7dd5018)), Firebase SDK 13과 GoogleSignIn 9의 의존성 충돌을 SDK 12.x로 맞춰 해결([191c373](https://github.com/fashion-agent-team/fashion-agent/commit/191c373)), 신호음 뒤 오디오 세션이 꺼져 음성 인식이 아무것도 못 듣던 문제 해결([72a1021](https://github.com/fashion-agent-team/fashion-agent/commit/72a1021))
+> 그 밖에 해결한 iOS 문제: 카메라 화면에서 앱이 꺼지던 문제를 ML Kit 모델 묶음을 앱에 넣어 해결([7dd5018](https://github.com/fashion-agent-team/fashion-agent/commit/7dd5018)), 신호음 뒤 오디오 세션이 꺼져 음성 인식이 아무것도 못 듣던 문제 해결([72a1021](https://github.com/fashion-agent-team/fashion-agent/commit/72a1021))
 
 ---
 
